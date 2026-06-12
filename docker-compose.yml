@@ -1,0 +1,70 @@
+
+
+services:
+
+  # Webserver-Service mit Nginx
+  webserver:
+    image: nginx:latest
+    container_name: webserver
+
+    depends_on:
+      - taskmanager
+
+    ports:
+      - "8080:80"
+
+    volumes:
+      - nginx-data:/usr/share/nginx/html
+
+    networks:
+      - taskmanager-network
+
+
+  # Anwendung zur Aufgabenverwaltung
+  # Das Image taskmanager wird lokal aus dem Dockerfile gebaut.
+  # Es dient hier als Platzhalter für eine spätere echte Taskmanager-Anwendung.
+  taskmanager:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    image: taskmanager:latest
+    container_name: taskmanager
+
+    depends_on:
+      - db
+
+    environment:
+      DB_HOST: db
+      DB_USER: taskuser
+      DB_PASSWORD: taskpassword
+      DB_NAME: taskdb
+
+    networks:
+      - taskmanager-network
+
+
+  # PostgreSQL-Datenbank
+  db:
+    image: postgres:16
+    container_name: postgres-db
+
+    environment:
+      POSTGRES_USER: taskuser
+      POSTGRES_PASSWORD: taskpassword
+      POSTGRES_DB: taskdb
+
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+    networks:
+      - taskmanager-network
+
+
+volumes:
+  postgres-data:
+  nginx-data:
+
+networks:
+  taskmanager-network:
+    driver: bridge
